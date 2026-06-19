@@ -1,0 +1,59 @@
+================================================================================
+IBKR STOCK SCREENER - SETUP INSTRUCTIONS
+================================================================================
+
+STEP 1: START IB GATEWAY
+------------------------
+1. Open IB Gateway (search for it in Windows start menu)
+2. Log in with your IBKR credentials
+3. After logging in, go to: Configure (gear icon) > Settings > API > Settings
+4. Make sure these are checked:
+   - Enable ActiveX and Socket Clients
+   - Read-Only API (UNCHECKED if you want to trade)
+5. Note the port number:
+   - Paper Trading: 4002
+   - Live Trading: 4001
+6. Click OK
+
+STEP 2: UPDATE PYTHON SCRIPT (IMPORTANT!)
+-----------------------------------------
+Open ibkr_screener_server.py in Notepad and find these lines near the top:
+
+IB_PORT = 4002  # 4002 for paper trading, 4001 for live
+
+Change to 4001 if you're using LIVE account, or leave as 4002 for paper trading
+
+STEP 3: START THE SCREENER
+---------------------------
+1. Double-click START_SCREENER.bat
+2. Wait for it to say "✓ Server ready!"
+3. It will open http://localhost:5000 in your browser
+4. Click START button
+
+STEP 4: USE THE SCREENER
+-------------------------
+- The screener will show real-time IBKR data
+- Updates every 3 minutes automatically
+- Green cards = conditions met (price > VWAP & SMA20)
+- Data is from regular trading hours only (9:30 AM - 4:00 PM ET)
+
+TROUBLESHOOTING
+---------------
+Problem: "Not connected to IB Gateway"
+Solution: Make sure IB Gateway is running and logged in
+
+Problem: "Server not running"
+Solution: Run START_SCREENER.bat first
+
+Problem: "No data for symbol"
+Solution: Make sure you have market data subscriptions for these stocks in IBKR
+
+MARKET DATA REQUIREMENTS
+------------------------
+You need market data subscriptions in your IBKR account for:
+- US Securities Snapshot and Futures Value Bundle (usually free for most accounts)
+- Or: Individual exchange subscriptions
+
+Check your subscriptions at: Account Management > Settings > Market Data Subscriptions
+
+================================================================================

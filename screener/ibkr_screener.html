@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Momentum Terminal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --green: #00c805;
+            --green-dim: rgba(0, 200, 5, 0.1);
+            --green-glow: rgba(0, 200, 5, 0.25);
+            --red: #ff4444;
+            --red-dim: rgba(255, 68, 68, 0.1);
+            --bg: #0a0a0a;
+            --card: #111111;
+            --card-hover: #161616;
+            --border: #1e1e1e;
+            --text: #e8e8e8;
+            --text-dim: #6b6b6b;
+            --text-muted: #333;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ── Topbar ── */
+        .topbar {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 24px; height: 52px;
+            background: rgba(10,10,10,0.92); backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .logo { display: flex; align-items: center; gap: 10px; }
+        .logo-icon {
+            width: 26px; height: 26px; background: var(--green); border-radius: 7px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 13px; font-weight: 700; color: #000; font-family: 'JetBrains Mono', monospace;
+        }
+        .logo-text { font-size: 15px; font-weight: 600; letter-spacing: -0.3px; }
+        .logo-text span { color: var(--text-dim); font-weight: 400; margin-left: 6px; font-size: 11px; }
+
+        .market-clock {
+            font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600;
+            letter-spacing: 0.5px; color: var(--text-dim);
+            padding: 4px 10px; background: #131313; border-radius: 6px;
+            border: 1px solid var(--border); white-space: nowrap;
+        }
+        .market-clock.open { color: var(--green); border-color: rgba(0,200,5,0.2); background: var(--green-dim); }
+        .market-clock.closed { color: var(--text-muted); }
+
+        .topbar-right { display: flex; align-items: center; gap: 10px; }
+        .connection-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-muted); transition: all 0.3s; }
+        .connection-dot.active { background: var(--green); box-shadow: 0 0 8px var(--green-glow); }
+        .topbar-status { font-size: 11px; color: var(--text-dim); font-weight: 500; letter-spacing: 0.3px; }
+        #updateTime { font-size: 11px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+        #refreshCountdown { font-size: 11px; color: var(--green); font-family: 'JetBrains Mono', monospace; opacity: 0.7; }
+
+        /* ── Toolbar ── */
+        .toolbar {
+            display: flex; align-items: center; gap: 8px; padding: 10px 24px;
+            border-bottom: 1px solid var(--border); background: var(--bg); flex-wrap: wrap;
+        }
+        .toolbar-sep { width: 1px; height: 20px; background: var(--border); margin: 0 2px; }
+        .btn {
+            padding: 7px 16px; border: none; border-radius: 18px; cursor: pointer;
+            font-weight: 600; font-size: 12px; letter-spacing: 0.2px;
+            transition: all 0.15s; font-family: 'Inter', sans-serif; white-space: nowrap;
+        }
+        .btn-primary { background: var(--green); color: #000; }
+        .btn-primary:hover { background: #00e006; box-shadow: 0 0 16px var(--green-glow); }
+        .btn-primary:disabled { background: #1a1a1a; color: #444; cursor: not-allowed; box-shadow: none; }
+        .btn-secondary { background: #161616; color: var(--text-dim); border: 1px solid var(--border); }
+        .btn-secondary:hover { background: #1e1e1e; color: var(--text); border-color: #2a2a2a; }
+        .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-alert { background: transparent; color: var(--text-dim); border: 1px solid var(--border); display: flex; align-items: center; gap: 5px; }
+        .btn-alert.enabled { background: var(--green-dim); color: var(--green); border-color: rgba(0,200,5,0.3); }
+        .alert-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+
+        .sort-select {
+            padding: 7px 12px; background: #161616; border: 1px solid var(--border);
+            border-radius: 18px; color: var(--text-dim); font-family: 'Inter', sans-serif;
+            font-size: 12px; font-weight: 500; cursor: pointer; outline: none;
+        }
+        .sort-select:hover { border-color: #2a2a2a; color: var(--text); }
+
+        .view-toggle { display: flex; background: #141414; border: 1px solid var(--border); border-radius: 18px; overflow: hidden; }
+        .view-btn {
+            padding: 7px 13px; background: none; border: none; cursor: pointer;
+            font-size: 12px; color: var(--text-dim); transition: all 0.15s;
+            font-family: 'Inter', sans-serif; font-weight: 500;
+        }
+        .view-btn.active { background: #252525; color: var(--text); }
+
+        .ticker-add { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+        .ticker-add input {
+            padding: 7px 14px; background: #141414; border: 1px solid var(--border);
+            border-radius: 18px; color: var(--text); font-family: 'JetBrains Mono', monospace;
+            font-size: 12px; font-weight: 500; width: 100px; text-transform: uppercase;
+            transition: border-color 0.2s;
+        }
+        .ticker-add input::placeholder { color: #2a2a2a; }
+        .ticker-add input:focus { outline: none; border-color: var(--green); }
+
+        /* ── Tabs ── */
+        .tab-bar {
+            display: flex; padding: 0 24px;
+            border-bottom: 1px solid var(--border); background: var(--bg);
+        }
+        .tab {
+            padding: 11px 20px; cursor: pointer; font-size: 12px; font-weight: 500;
+            color: var(--text-dim); border-bottom: 2px solid transparent;
+            transition: all 0.15s; background: none;
+            border-top: none; border-left: none; border-right: none; font-family: 'Inter', sans-serif;
+        }
+        .tab:hover { color: var(--text); }
+        .tab.active { color: var(--green); border-bottom-color: var(--green); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* ── Error bar ── */
+        .error-bar {
+            margin: 10px 24px 0; padding: 9px 14px; background: var(--red-dim);
+            border-radius: 8px; color: var(--red); font-size: 12px; font-weight: 500;
+            border: 1px solid rgba(255,68,68,0.2);
+        }
+
+        /* ── Grid ── */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 1px; background: var(--border);
+        }
+
+        /* ── Cards ── */
+        .card {
+            background: var(--card); padding: 18px;
+            transition: background 0.15s;
+        }
+        .card:hover { background: var(--card-hover); }
+
+        .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .card-ticker-wrap { display: flex; align-items: center; gap: 8px; }
+        .card-ticker { font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 700; letter-spacing: 0.5px; }
+        .badge { padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 600; letter-spacing: 0.3px; }
+        .badge-active { background: var(--green-dim); color: var(--green); }
+        .badge-watch { background: #191919; color: #444; }
+        .card-remove {
+            width: 20px; height: 20px; border-radius: 50%; background: transparent; border: none;
+            color: #333; cursor: pointer; font-size: 15px;
+            display: flex; align-items: center; justify-content: center; transition: all 0.15s;
+        }
+        .card-remove:hover { background: var(--red-dim); color: var(--red); }
+
+        .card-price-row { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+        .card-price { font-family: 'JetBrains Mono', monospace; font-size: 28px; font-weight: 700; letter-spacing: -1px; }
+        .card-price.up { color: var(--green); }
+        .card-price.down { color: var(--red); }
+        .card-price.flat { color: var(--text); }
+
+        .card-change { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px; }
+        .card-change.up { background: var(--green-dim); color: var(--green); }
+        .card-change.down { background: var(--red-dim); color: var(--red); }
+        .card-change.flat { background: #191919; color: var(--text-dim); }
+
+        /* Sparkline */
+        .card-sparkline { margin-bottom: 12px; height: 38px; }
+        .card-sparkline svg { display: block; }
+
+        /* Day range */
+        .day-range { display: flex; align-items: center; gap: 8px; margin-bottom: 13px; }
+        .day-range-label { font-size: 9px; font-weight: 600; color: #333; font-family: 'JetBrains Mono', monospace; white-space: nowrap; }
+        .day-range-track { flex: 1; height: 3px; background: #1c1c1c; border-radius: 2px; position: relative; }
+        .day-range-fill { height: 100%; border-radius: 2px; }
+        .day-range-fill.up { background: linear-gradient(to right, #1c1c1c, rgba(0,200,5,0.4)); }
+        .day-range-fill.down { background: linear-gradient(to right, #1c1c1c, rgba(255,68,68,0.35)); }
+        .day-range-dot {
+            width: 7px; height: 7px; border-radius: 50%;
+            position: absolute; top: -2px; transform: translateX(-50%);
+        }
+        .day-range-dot.up { background: var(--green); box-shadow: 0 0 6px var(--green-glow); }
+        .day-range-dot.down { background: var(--red); box-shadow: 0 0 6px rgba(255,68,68,0.4); }
+        .day-range-dot.flat { background: var(--text-dim); }
+
+        /* Metrics */
+        .metrics { display: flex; flex-direction: column; gap: 4px; }
+        .metric { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: rgba(255,255,255,0.018); border-radius: 6px; }
+        .metric-left { display: flex; align-items: center; gap: 7px; }
+        .metric-dot { width: 5px; height: 5px; border-radius: 50%; background: #2a2a2a; flex-shrink: 0; }
+        .metric-dot.met { background: var(--green); box-shadow: 0 0 5px var(--green-glow); }
+        .metric-label { font-size: 11px; font-weight: 500; color: var(--text-dim); letter-spacing: 0.3px; }
+        .metric-value { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600; color: var(--text); }
+        .metric-value.dim { color: #444; }
+
+        /* Loading */
+        @keyframes pulse { 0%,100% { opacity: 0.25; } 50% { opacity: 0.6; } }
+        .loading-pulse { animation: pulse 1.5s infinite; }
+
+        /* ── Compact / List view ── */
+        .compact-table { width: 100%; border-collapse: collapse; }
+        .compact-table th {
+            text-align: left; padding: 9px 14px; font-size: 10px; font-weight: 600;
+            color: #444; text-transform: uppercase; letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border); background: #0d0d0d;
+            position: sticky; top: 0;
+        }
+        .compact-table td { padding: 9px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        .compact-table tbody tr:hover td { background: #111; }
+
+        .ct-ticker { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 13px; }
+        .ct-price { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; }
+        .ct-price.up { color: var(--green); }
+        .ct-price.down { color: var(--red); }
+        .ct-change-pill {
+            font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600;
+            padding: 2px 7px; border-radius: 5px; display: inline-block;
+        }
+        .ct-change-pill.up { background: var(--green-dim); color: var(--green); }
+        .ct-change-pill.down { background: var(--red-dim); color: var(--red); }
+        .ct-change-pill.flat { color: #444; }
+        .ct-signals { }
+        .ct-signals-inner { display: flex; gap: 4px; align-items: center; }
+        .ct-sig { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 4px; }
+        .ct-sig.met { background: var(--green-dim); color: var(--green); }
+        .ct-sig.unmet { background: #191919; color: #3a3a3a; }
+        .ct-vol { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-dim); }
+        .ct-range { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #444; }
+        .ct-remove { background: none; border: none; color: #333; cursor: pointer; font-size: 15px; padding: 2px 6px; border-radius: 4px; transition: all 0.15s; }
+        .ct-remove:hover { background: var(--red-dim); color: var(--red); }
+
+        /* ── News ── */
+        .news-container { padding: 20px 24px; max-width: 1100px; }
+        .news-ticker-group { margin-bottom: 28px; }
+        .news-ticker-header {
+            font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 700;
+            color: var(--green); margin-bottom: 10px; padding-bottom: 8px;
+            border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px;
+        }
+        .news-count { font-family: 'Inter', sans-serif; font-size: 10px; color: #444; background: #191919; padding: 2px 7px; border-radius: 8px; }
+        .news-item {
+            display: flex; justify-content: space-between; align-items: flex-start;
+            padding: 10px 14px; margin-bottom: 3px; border-radius: 7px;
+            background: var(--card); border: 1px solid var(--border); transition: all 0.15s;
+        }
+        .news-item:hover { background: var(--card-hover); border-color: #2a2a2a; }
+        .news-title { font-size: 13px; font-weight: 500; color: var(--text); text-decoration: none; line-height: 1.5; flex: 1; }
+        .news-title:hover { color: var(--green); }
+        .news-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; margin-left: 14px; flex-shrink: 0; }
+        .news-source { font-size: 10px; color: #444; font-weight: 500; }
+        .news-time { font-size: 10px; color: var(--text-dim); font-family: 'JetBrains Mono', monospace; }
+        .news-empty { color: #444; font-size: 13px; padding: 20px 0; }
+
+        /* ── Insiders ── */
+        .insider-container { padding: 20px 24px; overflow-x: auto; }
+        .insider-table { width: 100%; border-collapse: collapse; }
+        .insider-table th {
+            text-align: left; padding: 9px 12px; font-size: 10px; font-weight: 600;
+            color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border); background: var(--card); position: sticky; top: 0;
+            cursor: pointer; user-select: none; white-space: nowrap;
+        }
+        .insider-table th:hover { color: var(--text); }
+        .insider-table th.sort-asc::after  { content: ' ↑'; color: var(--green); }
+        .insider-table th.sort-desc::after { content: ' ↓'; color: var(--green); }
+        .insider-table td { padding: 9px 12px; border-bottom: 1px solid var(--border); font-size: 12px; }
+        .insider-table tr:hover td { background: var(--card-hover); }
+        .insider-table .ticker-col { font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--green); }
+        .insider-table .buy { color: var(--green); font-weight: 600; }
+        .insider-table .sell { color: var(--red); font-weight: 600; }
+        .insider-table .mono { font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+        .insider-empty { color: #444; font-size: 13px; padding: 40px 0; text-align: center; }
+
+
+        /* ── Secondary metrics row ── */
+        .metrics-secondary {
+            display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap;
+        }
+        .meta-pill {
+            font-size: 10px; font-weight: 600; padding: 3px 8px;
+            border-radius: 6px; background: #161616; color: var(--text-dim);
+            font-family: 'JetBrains Mono', monospace; border: 1px solid var(--border);
+            white-space: nowrap;
+        }
+        .meta-pill span { color: var(--text); }
+        .meta-pill.short-easy  { color: var(--green); border-color: rgba(0,200,5,0.2); background: var(--green-dim); }
+        .meta-pill.short-hard  { color: #ffb800; border-color: rgba(255,184,0,0.2); background: rgba(255,184,0,0.08); }
+        .meta-pill.short-no    { color: var(--red); border-color: rgba(255,68,68,0.2); background: var(--red-dim); }
+
+        /* ── Scanner tab ── */
+        .scanner-container { padding: 20px 24px; }
+        .scanner-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .scanner-select {
+            padding: 8px 14px; background: #161616; border: 1px solid var(--border);
+            border-radius: 10px; color: var(--text); font-family: 'Inter', sans-serif;
+            font-size: 13px; cursor: pointer; outline: none; min-width: 220px;
+        }
+        .scanner-select:focus { border-color: var(--green); }
+        .scanner-table { width: 100%; border-collapse: collapse; }
+        .scanner-table th {
+            text-align: left; padding: 9px 14px; font-size: 10px; font-weight: 600;
+            color: #444; text-transform: uppercase; letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border); background: #0d0d0d;
+        }
+        .scanner-table td { padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 13px; }
+        .scanner-table tr:hover td { background: #111; }
+        .scanner-table .rank-col { font-family: 'JetBrains Mono', monospace; color: #444; font-size: 11px; width: 40px; }
+        .scanner-table .sym-col  { font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--green); }
+        .scanner-table .exch-col { font-size: 11px; color: var(--text-dim); }
+        .scanner-table .pct-col  { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; }
+        .scanner-table .pct-col.up   { color: var(--green); }
+        .scanner-table .pct-col.down { color: var(--red); }
+        .scanner-empty { color: #444; font-size: 13px; padding: 40px 0; text-align: center; }
+        .scanner-add-btn {
+            padding: 5px 12px; background: #1a1a1a; border: 1px solid var(--border);
+            border-radius: 6px; color: var(--text-dim); font-size: 11px; font-weight: 600;
+            cursor: pointer; font-family: 'Inter', sans-serif; transition: all 0.15s;
+        }
+        .scanner-add-btn:hover { background: var(--green-dim); color: var(--green); border-color: rgba(0,200,5,0.3); }
+        .scanner-add-btn:disabled { opacity: 0.4; cursor: default; }
+
+        /* ── Portfolio tab ── */
+        .portfolio-container { padding: 20px 24px; }
+        .portfolio-table { width: 100%; border-collapse: collapse; }
+        .portfolio-table th {
+            text-align: left; padding: 9px 14px; font-size: 10px; font-weight: 600;
+            color: #444; text-transform: uppercase; letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border); background: #0d0d0d;
+        }
+        .portfolio-table td { padding: 11px 14px; border-bottom: 1px solid var(--border); font-size: 13px; }
+        .portfolio-table tr:hover td { background: #111; }
+        .portfolio-table .sym  { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 14px; }
+        .portfolio-table .mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+        .pnl-up   { color: var(--green); font-weight: 600; }
+        .pnl-down { color: var(--red);   font-weight: 600; }
+        .portfolio-empty { color: #444; font-size: 13px; padding: 40px 0; text-align: center; }
+
+        /* ── Scrollbar ── */
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: #1e1e1e; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #2a2a2a; }
+    </style>
+</head>
+<body>
+
+    <!-- Topbar -->
+    <div class="topbar">
+        <div class="logo">
+            <div class="logo-icon">M</div>
+            <div class="logo-text">Momentum Terminal <span>by TB</span></div>
+        </div>
+        <div class="market-clock" id="marketClock">--</div>
+        <div class="topbar-right">
+            <div class="connection-dot" id="statusIndicator"></div>
+            <span class="topbar-status" id="statusText">CONNECTING</span>
+            <span id="updateTime" style="margin-left:8px">--:--:--</span>
+            <span id="refreshCountdown"></span>
+        </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+        <button class="btn btn-primary" id="startBtn" onclick="startScreener()">Start</button>
+        <button class="btn btn-secondary" id="stopBtn" onclick="stopScreener()" disabled>Stop</button>
+        <button class="btn btn-secondary" id="refreshBtn" onclick="manualRefresh()">Refresh</button>
+        <button class="btn btn-alert" id="notifBtn" onclick="toggleNotifications()">
+            <div class="alert-dot"></div> Alerts
+        </button>
+        <div class="toolbar-sep"></div>
+        <select class="sort-select" id="sortSelect" onchange="sortCards()">
+            <option value="default">Sort: Default</option>
+            <option value="change-desc">% Change ↓</option>
+            <option value="change-asc">% Change ↑</option>
+            <option value="signal">Signal First</option>
+        </select>
+        <div class="view-toggle">
+            <button class="view-btn active" id="viewGrid" onclick="setView('grid')">⊞ Grid</button>
+            <button class="view-btn" id="viewList" onclick="setView('list')">≡ List</button>
+        </div>
+        <div class="ticker-add">
+            <input type="text" id="tickerInput" placeholder="Symbol" maxlength="5" onkeydown="if(event.key==='Enter')addTicker()">
+            <button class="btn btn-secondary" onclick="addTicker()">+ Add</button>
+        </div>
+    </div>
+
+    <!-- Tab bar -->
+    <div class="tab-bar">
+        <button class="tab active" onclick="switchTab('overview')">Overview</button>
+        <button class="tab" onclick="switchTab('news')">News</button>
+        <button class="tab" onclick="switchTab('insiders')">Insiders</button>
+        <button class="tab" onclick="switchTab('scanner')">Scanner</button>
+        <button class="tab" onclick="switchTab('portfolio')">Portfolio</button>
+    </div>
+
+    <div id="errorContainer"></div>
+
+    <!-- Overview -->
+    <div class="tab-content active" id="tab-overview">
+        <div id="gridView"><div class="grid" id="stockGrid"></div></div>
+        <div id="listView" style="display:none">
+            <table class="compact-table">
+                <thead><tr>
+                    <th>Ticker</th><th>Price</th><th>Change</th>
+                    <th>Signals</th><th>Range</th>
+                    <th></th>
+                </tr></thead>
+                <tbody id="listBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- News -->
+    <div class="tab-content" id="tab-news">
+        <div class="news-container" id="newsContainer">
+            <div class="news-empty">Loading news...</div>
+        </div>
+    </div>
+
+    <!-- Insiders -->
+    <div class="tab-content" id="tab-insiders">
+        <div style="display:flex;align-items:center;gap:12px;padding:14px 20px 0">
+            <button class="btn btn-primary" id="insiderFetchBtn" onclick="triggerInsiderFetch()">Fetch Insider Data</button>
+            <span id="insiderApiCounter" style="font-size:11px;color:var(--text-dim)"></span>
+        </div>
+        <div class="insider-container" id="insiderContainer">
+            <div class="insider-empty">Click "Fetch Insider Data" to load Form 4 filings.</div>
+        </div>
+    </div>
+
+    <!-- Scanner -->
+    <div class="tab-content" id="tab-scanner">
+        <div class="scanner-container">
+            <div class="scanner-toolbar">
+                <select class="scanner-select" id="scanSelect"></select>
+                <button class="btn btn-primary" onclick="runScanner()">Run Scan</button>
+                <span id="scanStatus" style="font-size:12px;color:var(--text-dim)"></span>
+            </div>
+            <div id="scannerResults"><div class="scanner-empty">Select a scan and click Run.</div></div>
+        </div>
+    </div>
+
+    <!-- Portfolio -->
+    <div class="tab-content" id="tab-portfolio">
+        <div class="portfolio-container">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+                <button class="btn btn-secondary" onclick="fetchPositions()">Refresh Positions</button>
+            </div>
+            <div id="portfolioResults"><div class="portfolio-empty">Loading positions...</div></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:5000/api';
+        let pollTimer = null, newsPollTimer = null, insiderPollTimer = null;
+        let isRunning = false, notificationsEnabled = false;
+        let stockList = [];
+        let stockData = {};
+        let notifiedTickers = new Set();
+
+        const PRICE_INTERVAL = 10;
+        const NEWS_INTERVAL  = 300;
+        const SCAN_INTERVAL  = 180;
+
+        let cdRemaining = PRICE_INTERVAL;
+        setInterval(() => {
+            cdRemaining = Math.max(0, cdRemaining - 1);
+            const el = document.getElementById('refreshCountdown');
+            if (el) el.textContent = cdRemaining > 0 ? `${cdRemaining}s` : '';
+        }, 1000);
+        let currentTab = 'overview', currentView = 'grid';
+
+        // ── Market Clock ──
+        function updateMarketClock() {
+            const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }));
+            const day = now.getDay();
+            const mins = now.getHours() * 60 + now.getMinutes();
+            const el = document.getElementById('marketClock');
+            if (day === 0 || day === 6) {
+                el.textContent = 'WEEKEND'; el.className = 'market-clock closed'; return;
+            }
+            if (mins < 570) {
+                const r = 570 - mins;
+                el.textContent = `OPENS IN ${Math.floor(r/60)}h ${r%60}m`;
+                el.className = 'market-clock';
+            } else if (mins < 960) {
+                const r = 960 - mins;
+                el.textContent = `OPEN · ${Math.floor(r/60)}h ${r%60}m left`;
+                el.className = 'market-clock open';
+            } else {
+                el.textContent = 'MARKET CLOSED'; el.className = 'market-clock closed';
+            }
+        }
+        updateMarketClock();
+        setInterval(updateMarketClock, 30000);
+
+        window.addEventListener('load', () => checkStatus());
+
+        // ── Tabs ──
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelector(`.tab[onclick="switchTab('${tab}')"]`).classList.add('active');
+            document.getElementById(`tab-${tab}`).classList.add('active');
+            if (tab === 'news')      fetchNews();
+            if (tab === 'insiders')  fetchInsiders();  // loads counter + cached data (no API call)
+            if (tab === 'scanner')   initScanner();
+            if (tab === 'portfolio') fetchPositions();
+            // Stop scanner auto-refresh when leaving scanner tab
+            if (tab !== 'scanner') { clearInterval(scanAutoTimer); scanAutoTimer = null; lastScanCode = null; }
+        }
+
+        // ── Status ──
+        async function checkStatus() {
+            try {
+                const res = await fetch(`${API_URL}/status`);
+                const data = await res.json();
+                if (data.connected) {
+                    updateStatus('active', 'CONNECTED');
+                    clearError();
+                    stockList = data.stocks;
+                    data.stocks.forEach(t => stockData[t] = null);
+                    renderAll();
+                    startScreener();
+                } else {
+                    updateStatus('inactive', 'DISCONNECTED');
+                    showError('Not connected to IB Gateway.');
+                }
+            } catch {
+                updateStatus('inactive', 'OFFLINE');
+                showError('Server not running. Start ibkr_screener_server.py');
+            }
+        }
+
+        // ── Controls ──
+        function startScreener() {
+            if (isRunning) return;
+            isRunning = true;
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = false;
+            updateStatus('active', 'LIVE');
+            fetchData();
+            pollTimer = setInterval(fetchData, PRICE_INTERVAL * 1000);
+            setTimeout(() => { fetchNews(); newsPollTimer = setInterval(fetchNews, 300000); }, 15000);
+            setTimeout(() => fetchInsiders(), 30000); // load counter only, no auto-fetch
+        }
+
+        function stopScreener() {
+            isRunning = false;
+            clearInterval(pollTimer); pollTimer = null;
+            clearInterval(newsPollTimer); newsPollTimer = null;
+            clearInterval(insiderPollTimer); insiderPollTimer = null;
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+            updateStatus('inactive', 'PAUSED');
+        }
+
+        // ── Notifications ──
+        function toggleNotifications() {
+            if (!notificationsEnabled) {
+                Notification.requestPermission().then(p => {
+                    if (p === 'granted') {
+                        notificationsEnabled = true;
+                        document.getElementById('notifBtn').classList.add('enabled');
+                    }
+                });
+            } else {
+                notificationsEnabled = false;
+                document.getElementById('notifBtn').classList.remove('enabled');
+                notifiedTickers.clear();
+            }
+        }
+
+        function sendNotification(ticker, price, vwap, sma20) {
+            if (!notificationsEnabled || notifiedTickers.has(ticker) || !vwap || !sma20) return;
+            notifiedTickers.add(ticker);
+            new Notification(`${ticker} Signal Active`, {
+                body: `$${price.toFixed(2)} — Above VWAP ($${vwap.toFixed(2)}) & SMA20 ($${sma20.toFixed(2)})`,
+                tag: `mt-${ticker}`, requireInteraction: false
+            });
+        }
+
+        // ── Data ──
+        async function fetchData() {
+            try {
+                const res = await fetch(`${API_URL}/stocks`);
+                const data = await res.json();
+                if (data.error) { showError(data.error); return; }
+                applyStockData(data);
+            } catch {}
+        }
+
+        async function manualRefresh() {
+            const btn = document.getElementById('refreshBtn');
+            btn.disabled = true; btn.textContent = 'Refreshing...';
+            try {
+                const res = await fetch(`${API_URL}/refresh`, { method: 'POST' });
+                const data = await res.json();
+                if (data.error) { showError(data.error); return; }
+                applyStockData(data);
+            } catch { showError('Refresh failed'); }
+            finally { btn.disabled = false; btn.textContent = 'Refresh'; }
+        }
+
+        function applyStockData(data) {
+            const active = new Set();
+            data.forEach(d => {
+                if (!d.error) {
+                    stockData[d.ticker] = d;
+                    if (d.isPositive) { active.add(d.ticker); sendNotification(d.ticker, d.price, d.vwap, d.sma20); }
+                }
+            });
+            for (const t of notifiedTickers) if (!active.has(t)) notifiedTickers.delete(t);
+            renderAll();
+            updateStatus('active', 'LIVE');
+            document.getElementById('updateTime').textContent = new Date().toLocaleTimeString();
+            cdRemaining = PRICE_INTERVAL;
+            clearError();
+            // Reset overview countdown based on market state
+            const isOpen = data.some(d => d.marketOpen);
+        }
+
+        // ── Render ──
+        function sortedList() {
+            const sort = document.getElementById('sortSelect').value;
+            return [...stockList].sort((a, b) => {
+                const da = stockData[a], db = stockData[b];
+                if (sort === 'change-desc') return (db?.changePct ?? -Infinity) - (da?.changePct ?? -Infinity);
+                if (sort === 'change-asc') return (da?.changePct ?? Infinity) - (db?.changePct ?? Infinity);
+                if (sort === 'signal') return signalScore(db) - signalScore(da);
+                return 0;
+            });
+        }
+
+        function signalScore(d) {
+            if (!d) return 0;
+            return (d.vwap && d.price > d.vwap ? 1 : 0) + (d.sma20 && d.price > d.sma20 ? 1 : 0) + (d.changePct > 0 ? 1 : 0);
+        }
+
+        function sortCards() { renderAll(); }
+
+        function setView(view) {
+            currentView = view;
+            document.getElementById('gridView').style.display = view === 'grid' ? '' : 'none';
+            document.getElementById('listView').style.display = view === 'list' ? '' : 'none';
+            document.getElementById('viewGrid').classList.toggle('active', view === 'grid');
+            document.getElementById('viewList').classList.toggle('active', view === 'list');
+            renderAll();
+        }
+
+        function renderAll() {
+            const list = sortedList();
+            if (currentView === 'grid') {
+                const grid = document.getElementById('stockGrid');
+                grid.innerHTML = '';
+                list.forEach(t => grid.appendChild(createCard(t, stockData[t])));
+            } else {
+                const body = document.getElementById('listBody');
+                body.innerHTML = '';
+                list.forEach(t => body.appendChild(createRow(t, stockData[t])));
+            }
+        }
+
+        // ── Card ──
+        function dirClass(d) {
+            if (!d || d.changePct === null || d.changePct === undefined) return 'flat';
+            return d.changePct > 0 ? 'up' : d.changePct < 0 ? 'down' : 'flat';
+        }
+
+        function changeLabel(d) {
+            if (!d || d.changePct === null || d.changePct === undefined) return '—';
+            return `${d.changePct >= 0 ? '+' : ''}${d.changePct.toFixed(2)}%`;
+        }
+
+        function createCard(ticker, d) {
+            const el = document.createElement('div');
+            el.className = 'card';
+
+            if (!d) {
+                el.innerHTML = `
+                    <div class="card-top">
+                        <div class="card-ticker-wrap">
+                            <div class="card-ticker">${ticker}</div>
+                        </div>
+                        <button class="card-remove" onclick="removeTicker('${ticker}')">&times;</button>
+                    </div>
+                    <div class="card-price flat loading-pulse">—</div>`;
+                return el;
+            }
+
+            const dir = dirClass(d);
+            const vwapMet = d.vwap !== null && d.price > d.vwap;
+            const smaMet = d.sma20 !== null && d.price > d.sma20;
+
+            // Day range bar
+            let rangeHTML = '';
+            if (d.dayHigh !== null && d.dayLow !== null && d.dayHigh > d.dayLow) {
+                const pct = ((d.price - d.dayLow) / (d.dayHigh - d.dayLow) * 100).toFixed(1);
+                rangeHTML = `
+                    <div class="day-range">
+                        <span class="day-range-label">$${d.dayLow}</span>
+                        <div class="day-range-track">
+                            <div class="day-range-fill ${dir}" style="width:${pct}%"></div>
+                            <div class="day-range-dot ${dir}" style="left:${pct}%"></div>
+                        </div>
+                        <span class="day-range-label">$${d.dayHigh}</span>
+                    </div>`;
+            }
+
+            el.innerHTML = `
+                <div class="card-top">
+                    <div class="card-ticker-wrap">
+                        <div class="card-ticker">${ticker}</div>
+                        <div class="badge ${d.isPositive ? 'badge-active' : 'badge-watch'}">${d.isPositive ? 'Active' : 'Watching'}</div>
+                    </div>
+                    <button class="card-remove" onclick="removeTicker('${ticker}')">&times;</button>
+                </div>
+                <div class="card-price-row">
+                    <div class="card-price ${dir}">$${d.price.toFixed(2)}</div>
+                    <div class="card-change ${dir}">${changeLabel(d)}</div>
+                </div>
+                <div class="card-sparkline">${sparklineSVG(d.sparkline, dir, 240, 38)}</div>
+                ${rangeHTML}
+                <div class="metrics">
+                    <div class="metric">
+                        <div class="metric-left">
+                            <div class="metric-dot ${vwapMet ? 'met' : ''}"></div>
+                            <div class="metric-label">VWAP</div>
+                        </div>
+                        <div class="metric-value ${d.vwap ? '' : 'dim'}">${d.vwap ? '$' + d.vwap.toFixed(2) : '—'}</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-left">
+                            <div class="metric-dot ${smaMet ? 'met' : ''}"></div>
+                            <div class="metric-label">SMA 20</div>
+                        </div>
+                        <div class="metric-value ${d.sma20 ? '' : 'dim'}">${d.sma20 ? '$' + d.sma20.toFixed(2) : '—'}</div>
+                    </div>
+                </div>
+                <div class="metrics-secondary">
+                </div>`;
+            return el;
+        }
+
+        // ── List row ──
+        function createRow(ticker, d) {
+            const tr = document.createElement('tr');
+            if (!d) {
+                tr.innerHTML = `<td class="ct-ticker">${ticker}</td><td class="ct-price loading-pulse">—</td><td>—</td><td>—</td><td>—</td><td><button class="ct-remove" onclick="removeTicker('${ticker}')">&times;</button></td>`;
+                return tr;
+            }
+            const dir = dirClass(d);
+            const vwapMet = d.vwap !== null && d.price > d.vwap;
+            const smaMet = d.sma20 !== null && d.price > d.sma20;
+            const rangeStr = (d.dayHigh && d.dayLow) ? `$${d.dayLow} – $${d.dayHigh}` : '—';
+            tr.innerHTML = `
+                <td class="ct-ticker">${ticker}</td>
+                <td class="ct-price ${dir}">$${d.price.toFixed(2)}</td>
+                <td><span class="ct-change-pill ${dir}">${changeLabel(d)}</span></td>
+                <td class="ct-signals">
+                    <div class="ct-signals-inner">
+                        <span class="ct-sig ${vwapMet ? 'met' : 'unmet'}">VWAP</span>
+                        <span class="ct-sig ${smaMet ? 'met' : 'unmet'}">SMA</span>
+                    </div>
+                </td>
+                <td class="ct-range">${rangeStr}</td>
+                <td><button class="ct-remove" onclick="removeTicker('${ticker}')">&times;</button></td>`;
+            return tr;
+        }
+
+        // ── Sparkline SVG ──
+        function sparklineSVG(data, dir, w, h) {
+            if (!data || data.length < 2) return `<svg width="${w}" height="${h}"></svg>`;
+            const min = Math.min(...data), max = Math.max(...data);
+            const range = max - min || 1;
+            const pad = 2;
+            const pts = data.map((v, i) => {
+                const x = pad + (i / (data.length - 1)) * (w - pad * 2);
+                const y = h - pad - ((v - min) / range) * (h - pad * 2);
+                return `${x.toFixed(1)},${y.toFixed(1)}`;
+            }).join(' ');
+            const color = dir === 'up' ? 'var(--green)' : dir === 'down' ? 'var(--red)' : 'var(--text-dim)';
+            const alpha = dir === 'flat' ? '0.2' : '0.45';
+            const area = `${pad},${h} ${pts} ${(w - pad).toFixed(1)},${h}`;
+            return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+                <polygon points="${area}" fill="${color}" opacity="0.07"/>
+                <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="${alpha}"/>
+            </svg>`;
+        }
+
+        // ── Helpers ──
+        function fmtVol(v) {
+            if (v >= 1e9) return (v/1e9).toFixed(1)+'B';
+            if (v >= 1e6) return (v/1e6).toFixed(1)+'M';
+            if (v >= 1e3) return (v/1e3).toFixed(0)+'K';
+            return String(v);
+        }
+
+        // ── Ticker management ──
+        async function addTicker() {
+            const input = document.getElementById('tickerInput');
+            const symbol = input.value.trim().toUpperCase();
+            if (!symbol) return;
+            try {
+                const res = await fetch(`${API_URL}/ticker/add`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ symbol })
+                });
+                const data = await res.json();
+                if (data.error) { showError(data.error); return; }
+                stockList = data.stocks;
+                stockData[symbol] = null;
+                input.value = '';
+                clearError();
+                renderAll();
+                setTimeout(() => fetchNews(), 3000);
+            } catch { showError('Failed to add ticker'); }
+        }
+
+        async function removeTicker(symbol) {
+            try {
+                const res = await fetch(`${API_URL}/ticker/remove`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ symbol })
+                });
+                const data = await res.json();
+                if (data.error) { showError(data.error); return; }
+                stockList = data.stocks;
+                delete stockData[symbol];
+                notifiedTickers.delete(symbol);
+                clearError();
+                renderAll();
+                if (currentTab === 'news') fetchNews();
+                if (currentTab === 'insiders') fetchInsiders(); // refresh display only
+            } catch { showError('Failed to remove ticker'); }
+        }
+
+        // ── News ──
+        async function fetchNews() {
+            try {
+                const res = await fetch(`${API_URL}/news`);
+                renderNews(await res.json());
+            } catch {}
+        }
+
+        function renderNews(data) {
+            const c = document.getElementById('newsContainer');
+            let articles = [];
+            for (const [t, list] of Object.entries(data)) {
+                if (stockList.includes(t)) (list || []).forEach(a => articles.push({ ...a, ticker: t }));
+            }
+            if (!articles.length) { c.innerHTML = '<div class="news-empty">No news yet. Refreshes every 5 minutes.</div>'; return; }
+            let html = '';
+            for (const t of stockList) {
+                const ta = articles.filter(a => a.ticker === t);
+                if (!ta.length) continue;
+                html += `<div class="news-ticker-group">
+                    <div class="news-ticker-header">${t} <span class="news-count">${ta.length}</span></div>`;
+                ta.forEach(a => {
+                    html += `<div class="news-item">
+                        <a class="news-title" href="${a.link}" target="_blank" rel="noopener">${a.title}</a>
+                        <div class="news-meta">
+                            <span class="news-source">${a.source || ''}</span>
+                            <span class="news-time">${a.published ? timeAgo(a.published) : ''}</span>
+                        </div>
+                    </div>`;
+                });
+                html += '</div>';
+            }
+            c.innerHTML = html;
+        }
+
+        function timeAgo(s) {
+            try {
+                const d = Math.floor((Date.now() - new Date(s)) / 1000);
+                if (d < 60) return 'just now';
+                if (d < 3600) return `${Math.floor(d/60)}m ago`;
+                if (d < 86400) return `${Math.floor(d/3600)}h ago`;
+                return `${Math.floor(d/86400)}d ago`;
+            } catch { return ''; }
+        }
+
+        // ── Insiders ──
+        async function fetchInsiders() {
+            try {
+                const res  = await fetch(`${API_URL}/insiders`);
+                const json = await res.json();
+                updateInsiderCounter(json.callsUsed, json.callsLimit);
+                renderInsiders(json.data || {});
+            } catch {}
+        }
+
+        async function triggerInsiderFetch() {
+            const btn = document.getElementById('insiderFetchBtn');
+            btn.disabled = true;
+            btn.textContent = 'Fetching...';
+            try {
+                const res  = await fetch(`${API_URL}/insiders/fetch`, { method: 'POST' });
+                const json = await res.json();
+                if (json.error) {
+                    document.getElementById('insiderContainer').innerHTML =
+                        `<div class="insider-empty">${json.error}</div>`;
+                } else {
+                    updateInsiderCounter(json.callsUsed, json.callsLimit);
+                    renderInsiders(json.data || {});
+                }
+            } catch (e) {
+                document.getElementById('insiderContainer').innerHTML =
+                    '<div class="insider-empty">Fetch failed.</div>';
+            }
+            btn.disabled = false;
+            btn.textContent = 'Fetch Insider Data';
+        }
+
+        function updateInsiderCounter(used, limit) {
+            const el = document.getElementById('insiderApiCounter');
+            if (!el || used == null) return;
+            const remaining = limit - used;
+            const color = remaining <= 10 ? 'var(--red)' : remaining <= 25 ? '#f0a500' : 'var(--text-dim)';
+            el.style.color = color;
+            el.textContent = `${used} / ${limit} API calls used  ·  ${remaining} remaining`;
+        }
+
+        let insiderTxs       = [];
+        let insiderSortCol   = 'date';
+        let insiderSortAsc   = false;
+
+        function renderInsiders(data) {
+            insiderTxs = [];
+            for (const [t, list] of Object.entries(data)) {
+                if (stockList.includes(t)) (list || []).forEach(x => insiderTxs.push({ ...x, ticker: t }));
+            }
+            if (!insiderTxs.length) {
+                document.getElementById('insiderContainer').innerHTML =
+                    '<div class="insider-empty">No insider transactions found.</div>';
+                return;
+            }
+            renderInsiderTable();
+        }
+
+        function renderInsiderTable() {
+            const c = document.getElementById('insiderContainer');
+            if (!insiderTxs.length) return;
+
+            const cols = [
+                { key: 'ticker',       label: 'Ticker'  },
+                { key: 'name',         label: 'Insider' },
+                { key: 'relationship', label: 'Title'   },
+                { key: 'transaction',  label: 'Type'    },
+                { key: 'date',         label: 'Date'    },
+                { key: 'cost',         label: 'Price'   },
+                { key: 'shares',       label: 'Shares'  },
+                { key: 'value',        label: 'Value'   },
+            ];
+
+            // Sort
+            const sorted = [...insiderTxs].sort((a, b) => {
+                let va = a[insiderSortCol] || '', vb = b[insiderSortCol] || '';
+                // Numeric sort for price/shares/value (strip $,)
+                if (['cost','shares','value'].includes(insiderSortCol)) {
+                    va = parseFloat(va.replace(/[$,]/g, '')) || 0;
+                    vb = parseFloat(vb.replace(/[$,]/g, '')) || 0;
+                    return insiderSortAsc ? va - vb : vb - va;
+                }
+                // Date sort
+                if (insiderSortCol === 'date') {
+                    va = new Date(va); vb = new Date(vb);
+                    return insiderSortAsc ? va - vb : vb - va;
+                }
+                // String sort
+                return insiderSortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+            });
+
+            const headers = cols.map(col => {
+                const active = insiderSortCol === col.key;
+                const cls    = active ? (insiderSortAsc ? 'sort-asc' : 'sort-desc') : '';
+                return `<th class="${cls}" onclick="sortInsiders('${col.key}')">${col.label}</th>`;
+            }).join('');
+
+            let html = `<table class="insider-table"><thead><tr>${headers}</tr></thead><tbody>`;
+            sorted.forEach(tx => {
+                const type = (tx.transaction || '').toLowerCase();
+                const cls  = type.includes('purchase') ? 'buy' : type.includes('sale') ? 'sell' : '';
+                html += `<tr>
+                    <td class="ticker-col">${tx.ticker}</td>
+                    <td style="font-weight:500">${tx.name || ''}</td>
+                    <td>${tx.relationship || ''}</td>
+                    <td class="${cls}">${tx.transaction || ''}</td>
+                    <td class="mono">${tx.date || ''}</td>
+                    <td class="mono">${tx.cost || ''}</td>
+                    <td class="mono">${tx.shares || ''}</td>
+                    <td class="mono">${tx.value || ''}</td>
+                </tr>`;
+            });
+            html += '</tbody></table>';
+            c.innerHTML = html;
+        }
+
+        function sortInsiders(col) {
+            if (insiderSortCol === col) {
+                insiderSortAsc = !insiderSortAsc;
+            } else {
+                insiderSortCol = col;
+                insiderSortAsc = ['ticker','name','relationship','transaction'].includes(col);
+            }
+            renderInsiderTable();
+        }
+
+        // ── Scanner ──
+        let scanCodesLoaded = false;
+        let scanAutoTimer   = null;
+        let lastScanCode    = null;
+
+        async function initScanner() {
+            if (scanCodesLoaded) return;
+            try {
+                const res  = await fetch(`${API_URL}/scan-codes`);
+                const data = await res.json();
+                const sel  = document.getElementById('scanSelect');
+                sel.innerHTML = Object.entries(data)
+                    .map(([code, label]) => `<option value="${code}">${label}</option>`)
+                    .join('');
+                scanCodesLoaded = true;
+            } catch {}
+        }
+
+        async function runScanner() {
+            const code = document.getElementById('scanSelect').value;
+            const status = document.getElementById('scanStatus');
+            const results = document.getElementById('scannerResults');
+            status.textContent = 'Running...';
+            // Track last scan code and start auto-refresh on first manual run
+            if (code !== lastScanCode) {
+                clearInterval(scanAutoTimer);
+                scanAutoTimer = setInterval(runScanner, 180000);
+            }
+            lastScanCode = code;
+            results.innerHTML = '<div class="scanner-empty loading-pulse">Scanning market...</div>';
+            try {
+                const res  = await fetch(`${API_URL}/scanner?code=${code}`);
+                const data = await res.json();
+                if (data.error) { results.innerHTML = `<div class="scanner-empty">${data.error}</div>`; return; }
+                renderScanResults(data);
+                status.textContent = `${data.length} results · ${new Date().toLocaleTimeString()}`;
+            } catch (e) {
+                results.innerHTML = '<div class="scanner-empty">Scan failed.</div>';
+                status.textContent = '';
+            }
+        }
+
+        function renderScanResults(data) {
+            if (!data.length) {
+                document.getElementById('scannerResults').innerHTML = '<div class="scanner-empty">No results.</div>';
+                return;
+            }
+            let html = `<table class="scanner-table">
+                <thead><tr><th>#</th><th>Symbol</th><th>Exchange</th><th>% Chg</th><th></th></tr></thead><tbody>`;
+            data.forEach(r => {
+                const inList = stockList.includes(r.symbol);
+                const pct    = r.changePct != null ? r.changePct : null;
+                const pctTxt = pct != null ? `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%` : '—';
+                const pctCls = pct > 0 ? 'up' : pct < 0 ? 'down' : '';
+                html += `<tr>
+                    <td class="rank-col">${r.rank}</td>
+                    <td class="sym-col">${r.symbol}</td>
+                    <td class="exch-col">${r.exchange || ''}</td>
+                    <td class="pct-col ${pctCls}">${pctTxt}</td>
+                    <td><button class="scanner-add-btn" onclick="addFromScanner('${r.symbol}')"
+                        id="scan-add-${r.symbol}" ${inList ? 'disabled' : ''}>${inList ? 'Watching' : '+ Add'}</button></td>
+                </tr>`;
+            });
+            html += '</tbody></table>';
+            document.getElementById('scannerResults').innerHTML = html;
+        }
+
+        async function addFromScanner(symbol) {
+            const btn = document.getElementById(`scan-add-${symbol}`);
+            if (btn) { btn.disabled = true; btn.textContent = 'Adding...'; }
+            try {
+                const res  = await fetch(`${API_URL}/ticker/add`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ symbol })
+                });
+                const data = await res.json();
+                if (data.error) { if (btn) { btn.disabled = false; btn.textContent = '+ Add'; } showError(data.error); return; }
+                stockList = data.stocks;
+                stockData[symbol] = null;
+                renderAll();
+                if (btn) { btn.textContent = 'Watching'; }
+                clearError();
+            } catch { if (btn) { btn.disabled = false; btn.textContent = '+ Add'; } }
+        }
+
+        // ── Portfolio ──
+        async function fetchPositions() {
+            try {
+                const res  = await fetch(`${API_URL}/positions`);
+                const data = await res.json();
+                if (data.error) { document.getElementById('portfolioResults').innerHTML = `<div class="portfolio-empty">${data.error}</div>`; return; }
+                renderPositions(data);
+            } catch {
+                document.getElementById('portfolioResults').innerHTML = '<div class="portfolio-empty">Could not load positions.</div>';
+            }
+        }
+
+        function renderPositions(data) {
+            const c = document.getElementById('portfolioResults');
+            if (!data.length) { c.innerHTML = '<div class="portfolio-empty">No open positions found.</div>'; return; }
+
+            let totalUnreal = 0;
+            let html = `<table class="portfolio-table">
+                <thead><tr>
+                    <th>Symbol</th><th>Shares</th><th>Avg Cost</th>
+                    <th>Price</th><th>Unrealized P&L</th><th>Return</th>
+                </tr></thead><tbody>`;
+
+            data.forEach(p => {
+                const pnlClass = p.unrealizedPnL > 0 ? 'pnl-up' : p.unrealizedPnL < 0 ? 'pnl-down' : '';
+                const pnlStr   = p.unrealizedPnL !== null ? `${p.unrealizedPnL >= 0 ? '+' : ''}$${p.unrealizedPnL.toLocaleString()}` : '—';
+                const pctStr   = p.unrealizedPct !== null ? `${p.unrealizedPct >= 0 ? '+' : ''}${p.unrealizedPct}%` : '—';
+                if (p.unrealizedPnL) totalUnreal += p.unrealizedPnL;
+                html += `<tr>
+                    <td class="sym">${p.symbol}</td>
+                    <td class="mono">${p.position}</td>
+                    <td class="mono">$${p.avgCost}</td>
+                    <td class="mono">${p.currentPrice ? '$' + p.currentPrice : '—'}</td>
+                    <td class="mono ${pnlClass}">${pnlStr}</td>
+                    <td class="mono ${pnlClass}">${pctStr}</td>
+                </tr>`;
+            });
+
+            const totalClass = totalUnreal > 0 ? 'pnl-up' : totalUnreal < 0 ? 'pnl-down' : '';
+            html += `</tbody><tfoot><tr>
+                <td colspan="4" style="padding:10px 14px;font-size:12px;color:var(--text-dim);font-weight:600">Total Unrealized</td>
+                <td class="mono ${totalClass}" style="padding:10px 14px;font-weight:700">
+                    ${totalUnreal >= 0 ? '+' : ''}$${totalUnreal.toLocaleString(undefined, {minimumFractionDigits:2,maximumFractionDigits:2})}
+                </td>
+                <td></td>
+            </tr></tfoot></table>`;
+            c.innerHTML = html;
+        }
+
+        // ── Utils ──
+        function updateStatus(state, text) {
+            document.getElementById('statusIndicator').classList.toggle('active', state === 'active');
+            document.getElementById('statusText').textContent = text;
+        }
+        function showError(msg) { document.getElementById('errorContainer').innerHTML = `<div class="error-bar">${msg}</div>`; }
+        function clearError() { document.getElementById('errorContainer').innerHTML = ''; }
+    </script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+// This source code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © fyntrade
+// Version 1.0 - 28 Feb 2024
+
+//@version=5 
+indicator("Multi-Day Rolling VWAP", shorttitle="MD VWAP", overlay=true)
+
+transparentColor = color.new(color.black, 100)
+
+// Price Label Option
+showPriceLabels = input.bool(true, "Show Prices on Price Scale", "Displays VWAP prices on the right-side price axis.", group="Multi-Day VWAP", display=display.none)
+
+// VWAP for 1 Day
+display1DVWAP = input.bool(true, "1D VWAP", "Displays the Volume Weighted Average Price resetting daily.", inline="1DVWAP", group="Multi-Day VWAP", display=display.none)
+color1DVWAP = input.color(color.new(#ef5350, 60), "", inline="1DVWAP", group="Multi-Day VWAP", display=display.none)
+width1DVWAP = input.int(2, "", 1, inline="1DVWAP", group="Multi-Day VWAP", display=display.none)
+source1DVWAP = input.source(hlc3, "", inline="1DVWAP", group="Multi-Day VWAP", display=display.none)
+
+// VWAP for 2 Days
+display2DVWAP = input.bool(true, "2D VWAP", "Extends VWAP calculation across two days for trend analysis.", inline="2DVWAP", group="Multi-Day VWAP", display=display.none)
+color2DVWAP = input.color(color.new(#ef5350, 60), "", inline="2DVWAP", group="Multi-Day VWAP", display=display.none)
+width2DVWAP = input.int(1, "", 1, inline="2DVWAP", group="Multi-Day VWAP", display=display.none)
+source2DVWAP = input.source(hlc3, "", inline="2DVWAP", group="Multi-Day VWAP", display=display.none)
+
+// VWAP for 3 Days
+display3DVWAP = input.bool(true, "3D VWAP", "Extends VWAP calculation across three days.", inline="3DVWAP", group="Multi-Day VWAP", display=display.none)
+color3DVWAP = input.color(color.new(#9598a1, 60), "", inline="3DVWAP", group="Multi-Day VWAP", display=display.none)
+width3DVWAP = input.int(1, "", 1, inline="3DVWAP", group="Multi-Day VWAP", display=display.none)
+source3DVWAP = input.source(hlc3, "", inline="3DVWAP", group="Multi-Day VWAP", display=display.none)
+
+// VWAP for 4 Days
+display4DVWAP = input.bool(true, "4D VWAP", "Extends VWAP calculation across four days.", inline="4DVWAP", group="Multi-Day VWAP", display=display.none)
+color4DVWAP = input.color(color.new(#9598a1, 60), "", inline="4DVWAP", group="Multi-Day VWAP", display=display.none)
+width4DVWAP = input.int(1, "", 1, inline="4DVWAP", group="Multi-Day VWAP", display=display.none)
+source4DVWAP = input.source(hlc3, "", inline="4DVWAP", group="Multi-Day VWAP", display=display.none)
+
+// VWAP for 5 Days
+display5DVWAP = input.bool(true, "5D VWAP", "Extends VWAP calculation across five days.", inline="5DVWAP", group="Multi-Day VWAP", display=display.none)
+color5DVWAP = input.color(color.new(#9598a1, 60), "", inline="5DVWAP", group="Multi-Day VWAP", display=display.none)
+width5DVWAP = input.int(1, "", 1, inline="5DVWAP", group="Multi-Day VWAP", display=display.none)
+source5DVWAP = input.source(hlc3, "", inline="5DVWAP", group="Multi-Day VWAP", display=display.none)
+
+
+// Detecting New Sessions
+isNewSession = ta.change(time("D")) != 0
+
+// Function to get yesterdays total volume.
+var float previousDayVolume = na
+var float todayVolume = 0.0
+var float vwap1Day = 0.0
+
+// Volume to Array
+var a_volume = array.new_float(10, 0)
+
+if isNewSession
+    previousDayVolume := todayVolume
+    todayVolume := volume
+    array.unshift(a_volume, previousDayVolume)
+    array.unshift(a_volume, vwap1Day)
+
+
+// Calculating VWAP for Multiple Days
+for i = 0 to array.size(a_volume) / 2 - 1
+    j = i * 2
+    vwap = array.get(a_volume, j)
+    src = switch i
+        0 => source2DVWAP
+        1 => source3DVWAP
+        2 => source4DVWAP
+        3 => source5DVWAP
+        4 => hlc3
+    cumVol = array.get(a_volume, j + 1)
+    newVol = cumVol + volume
+    pivot = (vwap * cumVol + src * volume) / newVol
+    array.set(a_volume, j, pivot)
+    array.set(a_volume, j + 1, newVol)
+
+// Daily VWAP
+vwap1Day := ta.vwap(source1DVWAP)
+
+
+// Color Assignments
+color1D = timeframe.isdwm or isNewSession ? transparentColor : color1DVWAP
+color2D = timeframe.isdwm or isNewSession ? transparentColor : color2DVWAP
+color3D = timeframe.isdwm or isNewSession ? transparentColor : color3DVWAP
+color4D = timeframe.isdwm or isNewSession ? transparentColor : color4DVWAP
+color5D = timeframe.isdwm or isNewSession ? transparentColor : color5DVWAP
+
+// Display Modes (pane only vs pane + price scale)
+displayMode1D = display1DVWAP ? (showPriceLabels ? display.pane + display.price_scale : display.pane) : display.none
+displayMode2D = display2DVWAP ? (showPriceLabels ? display.pane + display.price_scale : display.pane) : display.none
+displayMode3D = display3DVWAP ? (showPriceLabels ? display.pane + display.price_scale : display.pane) : display.none
+displayMode4D = display4DVWAP ? (showPriceLabels ? display.pane + display.price_scale : display.pane) : display.none
+displayMode5D = display5DVWAP ? (showPriceLabels ? display.pane + display.price_scale : display.pane) : display.none
+
+// Plot VWAPs
+plot(vwap1Day, "1 Day VWAP", color1D, width1DVWAP, plot.style_linebr, false, editable = false, display = displayMode1D)
+plot(array.get(a_volume, 2), "2 Day VWAP", color2D, width2DVWAP, plot.style_linebr, false, editable = false, display = displayMode2D)
+plot(array.get(a_volume, 4), "3 Day VWAP", color3D, width3DVWAP, plot.style_linebr, false, editable = false, display = displayMode3D)
+plot(array.get(a_volume, 6), "4 Day VWAP", color4D, width4DVWAP, plot.style_linebr, false, editable = false, display = displayMode4D)
+plot(array.get(a_volume, 8), "5 Day VWAP", color5D, width5DVWAP, plot.style_linebr, false, editable = false, display = displayMode5D)
